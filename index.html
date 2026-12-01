@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Stock Count" />
+  <meta name="theme-color" content="#0f1a38" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <title>Tayrol Stock Count</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <style>
+    :root {
+      --navy: #172755;
+      --dark: #0f1a38;
+      --card: #1a2952;
+      --blue: #0056b3;
+      --green: #008040;
+      --amber: #b35900;
+      --red: #a82222;
+      --yellow: #ffd633;
+      --diff: #ffff00;
+      --moved: #d1ecf1;
+      --slate: #4a5d78;
+      --border: #2c4270;
+      --muted: #b0c2e0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+      background: var(--dark);
+      color: #ffffff;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: var(--navy);
+      border-bottom: 2px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .brand-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-badge {
+      background: #ffffff;
+      border-radius: 7px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .logo-badge img { height: 22px; width: auto; display: block; }
+    .brand-title { font-size: 14px; font-weight: 800; color: var(--yellow); white-space: nowrap; }
+    .count-badge {
+      font-size: 13px;
+      font-weight: 800;
+      color: #00ff88;
+      background: #0b132b;
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      background: var(--dark);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      border-bottom: 1px solid #223561;
+    }
+    .btn-tool {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      background: var(--slate);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-tool.blue { background: var(--blue); }
+    .btn-tool.active-sort { background: #1e428a; border: 2px solid var(--yellow); color: var(--yellow); padding: 8px 10px; }
+    .filter-inp {
+      flex: 1;
+      min-width: 90px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 2px solid #354e85;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--dark);
+      background: #ffffff;
+      outline: none;
+    }
+    .filter-inp:focus { border-color: var(--yellow); }
+
+    /* Table Header */
+    .th-bar {
+      background: var(--navy);
+      padding: 8px 8px;
+      display: grid;
+      grid-template-columns: 18% 20% 25% 12% 25%;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      text-transform: uppercase;
+      border-bottom: 2px solid #0b132b;
+      flex-shrink: 0;
+    }
+    .th-bay { color: var(--yellow); text-align: center; }
+    .th-num { text-align: center; }
+
+    /* Scrollable Rows */
+    .table-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #0b132b;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 18% 20% 25% 12% 25%;
+      align-items: center;
+      padding: 6px 8px;
+      border-bottom: 2px solid #0b132b;
+      background: #ffffff;
+      color: #0d0d0d;
+      min-height: 54px;
+    }
+    .row.even { background: #eef3f8; }
+    .row.diff { background: var(--diff); color: #000000; }
+    .row.moved { background: var(--moved); color: #0c3559; }
+
+    .bay-btn {
+      border: none;
+      border-radius: 7px;
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #e6bf26;
+      color: #000000;
+      cursor: pointer;
+      width: 94%;
+      text-align: center;
+      word-break: break-word;
+    }
+    .bay-btn.is-moved {
+      background: #00b8f2;
+      color: #000000;
+      font-size: 11px;
+    }
+    .cell-code {
+      font-size: 13px;
+      font-weight: 800;
+      padding: 0 5px;
+      word-break: break-word;
+    }
+    .cell-desc {
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+      padding: 0 4px;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .row.diff .cell-desc { color: #000000; }
+    .cell-sheet {
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+    .cell-actions {
+      display: flex;
+      gap: 4px;
+      align-items: stretch;
+    }
+    .btn-count {
+      flex: 1;
+      border: none;
+      border-radius: 7px;
+      padding: 10px 4px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      background: var(--blue);
+      cursor: pointer;
+      min-width: 0;
+    }
+    .btn-count.has-diff { background: #cc6600; }
+    .btn-match {
+      border: none;
+      border-radius: 7px;
+      padding: 10px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      background: #2b3f70;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .empty-msg {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--navy);
+      border-top: 2px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-foot {
+      border: none;
+      border-radius: 10px;
+      padding: 13px 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .btn-add { background: var(--amber); flex: 0.34; }
+    .btn-cfg { background: var(--slate); flex: 0.16; font-size: 16px; }
+    .btn-send { background: var(--green); flex: 0.50; font-size: 15px; }
+
+    /* Modals (top/right/bottom/left for max compatibility) */
+    .modal-backdrop {
+      position: fixed;
+      top: 0; right: 0; bottom: 0; left: 0;
+      background: rgba(5, 10, 24, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: var(--dark);
+      border: 2px solid var(--yellow);
+      border-radius: 14px;
+      padding: 16px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 8px 0; font-size: 17px; color: var(--yellow); }
+    .modal-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #b0c2e0;
+    }
+    .btn-relocate-inline {
+      border: none;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #2c4270;
+      color: #ffffff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-relocate-inline.moved { background: #00b8f2; color: #000000; }
+
+    .formula-display {
+      width: 100%;
+      padding: 12px;
+      font-size: 24px;
+      font-weight: 800;
+      text-align: center;
+      border-radius: 9px;
+      border: 2px solid #4a66a0;
+      background: #ffffff;
+      color: var(--dark);
+    }
+    .formula-preview {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: #00ff88;
+      min-height: 22px;
+      margin: 5px 0 8px 0;
+    }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .calc-key {
+      border: none;
+      border-radius: 9px;
+      padding: 14px 4px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      background: var(--navy);
+      cursor: pointer;
+    }
+    .calc-key.op { background: var(--slate); }
+    .calc-key.clr { background: var(--red); }
+    .calc-key:active { opacity: 0.8; }
+
+    .modal-row { display: flex; gap: 8px; margin-top: 8px; }
+    .btn-modal {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    .btn-modal.green { background: var(--green); }
+    .btn-modal.blue { background: var(--blue); }
+    .btn-modal.amber { background: var(--amber); }
+    .btn-modal.red { background: var(--red); }
+    .btn-modal.slate { background: var(--slate); }
+
+    .field-lbl {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--yellow);
+      margin: 8px 0 4px 0;
+      text-transform: uppercase;
+    }
+    .txt-inp {
+      width: 100%;
+      padding: 11px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 2px solid #354e85;
+      background: #ffffff;
+      color: var(--dark);
+      outline: none;
+    }
+    .loc-row { display: flex; gap: 8px; }
+    .btn-qr-sm {
+      border: none;
+      border-radius: 8px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 800;
+      background: var(--blue);
+      color: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    video#qr-video {
+      width: 100%;
+      border-radius: 10px;
+      background: #000;
+      max-height: 48vh;
+      object-fit: cover;
+    }
+    .toast {
+      position: fixed;
+      bottom: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #00ff88;
+      color: #0b132b;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 10px 18px;
+      border-radius: 25px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      display: none;
+      z-index: 250;
+      text-align: center;
+      max-width: 90vw;
+    }
+    .toast.err { background: #ff5c5c; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="brand-left">
+      <div class="logo-badge">
+        <img src="logo.png" alt="TAYROL" onerror="this.parentElement.style.display='none'" />
+      </div>
+      <div class="brand-title">STOCK COUNT</div>
+    </div>
+    <div class="count-badge" id="badge-lbl">0 of 0 Counted</div>
+  </div>
+
+  <div class="toolbar">
+    <button type="button" class="btn-tool blue" id="btn-pull">PULL PC</button>
+    <button type="button" class="btn-tool active-sort" id="btn-sort-loc">LOC</button>
+    <button type="button" class="btn-tool" id="btn-sort-code">CODE</button>
+    <input type="text" class="filter-inp" id="filter-inp" placeholder="Filter..." autocomplete="off" />
+  </div>
+
+  <div class="th-bar">
+    <div class="th-bay">BAY (MOVE)</div>
+    <div>PRODUCT</div>
+    <div>DESCRIPTION</div>
+    <div class="th-num">SHEET</div>
+    <div class="th-num">COUNT QTY</div>
+  </div>
+
+  <div class="table-scroll" id="table-scroll">
+    <div id="table-body"></div>
+  </div>
+
+  <div class="footer">
+    <button type="button" class="btn-foot btn-add" id="btn-add">➕ ADD PALLET</button>
+    <button type="button" class="btn-foot btn-cfg" id="btn-cfg">⚙️</button>
+    <button type="button" class="btn-foot btn-send" id="btn-send">📤 SEND TO PC</button>
+  </div>
+
+  <!-- FORMULA TOUCH KEYPAD MODAL -->
+  <div class="modal-backdrop" id="formula-modal">
+    <div class="modal">
+      <h2 id="f-title">Count Entry</h2>
+      <div class="modal-sub">
+        <span id="f-sub"></span>
+        <button type="button" class="btn-relocate-inline" id="f-relocate-btn">Relocate Bay</button>
+      </div>
+      <input type="text" class="formula-display" id="f-input" readonly />
+      <div class="formula-preview" id="f-preview"></div>
+      <div class="calc-grid" id="calc-grid"></div>
+      <div class="modal-row">
+        <button type="button" class="btn-modal green" id="f-confirm">✔ CONFIRM COUNT</button>
+        <button type="button" class="btn-modal slate" id="f-cancel" style="flex:0.45;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RELOCATE BAY MODAL -->
+  <div class="modal-backdrop" id="relocate-modal">
+    <div class="modal">
+      <h2 id="rel-title">Relocate Bay</h2>
+      <p id="rel-sub" style="font-size:13px; color:#b0c2e0; margin:0 0 10px 0;"></p>
+      <label class="field-lbl" for="rel-input">New Bay Location</label>
+      <div class="loc-row">
+        <input type="text" class="txt-inp" id="rel-input" maxlength="10" placeholder="e.g. B12" style="text-transform:uppercase; font-size:20px;" autocomplete="off" autocapitalize="characters" />
+        <button type="button" class="btn-qr-sm" id="rel-scan-btn">📷 QR</button>
+      </div>
+      <div class="modal-row" style="margin-top:14px;">
+        <button type="button" class="btn-modal green" id="rel-save">SET NEW BAY</button>
+        <button type="button" class="btn-modal amber" id="rel-reset" style="flex:0.55;">Reset</button>
+        <button type="button" class="btn-modal slate" id="rel-cancel" style="flex:0.55;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD EXTRA / FOUND PALLET MODAL -->
+  <div class="modal-backdrop" id="add-modal">
+    <div class="modal">
+      <h2>➕ Add Extra / Found Pallet</h2>
+      <label class="field-lbl" for="add-bay">Bay Location</label>
+      <div class="loc-row">
+        <input type="text" class="txt-inp" id="add-bay" maxlength="10" placeholder="e.g. C04" style="text-transform:uppercase;" autocomplete="off" autocapitalize="characters" />
+        <button type="button" class="btn-qr-sm" id="add-scan-btn">📷 QR</button>
+      </div>
+      <label class="field-lbl" for="add-code">Product Code</label>
+      <input type="text" class="txt-inp" id="add-code" placeholder="e.g. T807.20" style="text-transform:uppercase;" autocomplete="off" autocapitalize="characters" />
+      <label class="field-lbl" for="add-desc">Description</label>
+      <input type="text" class="txt-inp" id="add-desc" value="FOUND PALLET" autocomplete="off" />
+      <label class="field-lbl" for="add-qty">Count Qty or Formula (e.g. 180 or =5*17)</label>
+      <input type="text" class="txt-inp" id="add-qty" inputmode="text" placeholder="e.g. 180 or =5*17" autocomplete="off" />
+      <div class="formula-preview" id="add-preview"></div>
+      <div class="modal-row">
+        <button type="button" class="btn-modal green" id="add-confirm">➕ ADD PALLET</button>
+        <button type="button" class="btn-modal slate" id="add-cancel" style="flex:0.5;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PULL OVERWRITE CONFIRM MODAL -->
+  <div class="modal-backdrop" id="pull-confirm-modal">
+    <div class="modal">
+      <h2>⚠️ UNSAVED COUNTS ON DEVICE</h2>
+      <p id="pull-confirm-msg" style="font-size:14px; line-height:1.45; color:#ffffff; margin:0 0 14px 0;"></p>
+      <div class="modal-row">
+        <button type="button" class="btn-modal blue" id="pull-confirm-yes">Pull Fresh Batch</button>
+        <button type="button" class="btn-modal slate" id="pull-confirm-no">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR CAMERA SCANNER MODAL -->
+  <div class="modal-backdrop" id="qr-modal">
+    <div class="modal">
+      <h2 id="qr-title">📷 Scan QR Code</h2>
+      <video id="qr-video" playsinline muted></video>
+      <canvas id="qr-canvas" style="display:none;"></canvas>
+      <p style="font-size:12px; color:#b0c2e0; margin:8px 0 12px 0;">Hold steady 15–40cm from the QR label...</p>
+      <button type="button" class="btn-modal slate" id="qr-close" style="width:100%;">Cancel Camera</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-backdrop" id="cfg-modal">
+    <div class="modal">
+      <h2>⚙️ Stock Count Relay Settings</h2>
+      <label class="field-lbl" for="cfg-url">Apps Script Web App URL (/exec)</label>
+      <input type="text" class="txt-inp" id="cfg-url" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:13px;" />
+      <label class="field-lbl" for="cfg-key">Secret Key</label>
+      <input type="password" class="txt-inp" id="cfg-key" placeholder="Paste Stock Count Secret Key" />
+      <div class="modal-row" style="margin-top:14px; flex-direction:column;">
+        <button type="button" class="btn-modal green" id="cfg-save">💾 Save Settings</button>
+        <button type="button" class="btn-modal blue" id="cfg-scan">📷 Scan Setup QR Code</button>
+        <button type="button" class="btn-modal red" id="cfg-clear-batch">🗑️ Clear Local Batch Cache</button>
+        <button type="button" class="btn-modal slate" id="cfg-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const LS_CFG = "tayrol_stockcount_cfg_v1";
+  const LS_ITEMS = "tayrol_stockcount_items_v1";
+  const LS_SORT = "tayrol_stockcount_sort_v1";
+
+  let cfg = loadJson(LS_CFG, { url: "", key: "" });
+  let countItems = loadJson(LS_ITEMS, []);
+  let currentSort = localStorage.getItem(LS_SORT) || "LOCATION";
+  let activeFormulaIdx = null;
+  let activeFormulaMoved = "";
+  let relocateCallback = null;
+  let pullBusy = false;
+  let sendBusy = false;
+  let qrStream = null;
+  let qrAnimId = null;
+
+  const $ = id => document.getElementById(id);
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch { return fallback; }
+  }
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  function showToast(msg, isErr = false) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.className = "toast" + (isErr ? " err" : "");
+    t.style.display = "block";
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.display = "none"; }, 3200);
+  }
+
+  function parseSetupHash(hashStr) {
+    try {
+      if (!hashStr || !hashStr.includes("cfg=")) return false;
+      const b64 = hashStr.split("cfg=")[1].split("&")[0]
+        .replace(/-/g, "+").replace(/_/g, "/");
+      const jsonStr = decodeURIComponent(escape(atob(b64)));
+      const parsed = JSON.parse(jsonStr);
+      if (parsed && parsed.url && parsed.key) {
+        cfg = { url: String(parsed.url).trim(), key: String(parsed.key).trim() };
+        saveJson(LS_CFG, cfg);
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  // Safe arithmetic parser matching tablet_counter.py (=5*17+15, no eval)
+  function evaluateFormula(exprStr) {
+    const raw = String(exprStr || "").trim();
+    if (!raw) throw new Error("Empty");
+    const clean = raw.replace(/^=+/, "").trim().replace(/[×xX]/g, "*");
+    if (!clean) throw new Error("Empty");
+
+    let pos = 0;
+    const skipWs = () => { while (pos < clean.length && /\s/.test(clean[pos])) pos++; };
+
+    function parseExpr() {
+      let left = parseTerm();
+      while (true) {
+        skipWs();
+        const ch = clean[pos];
+        if (ch === "+" || ch === "-") {
+          pos++;
+          const right = parseTerm();
+          left = ch === "+" ? left + right : left - right;
+        } else break;
+      }
+      return left;
+    }
+    function parseTerm() {
+      let left = parseUnary();
+      while (true) {
+        skipWs();
+        const ch = clean[pos];
+        if (ch === "*" || ch === "/") {
+          pos++;
+          const right = parseUnary();
+          if (ch === "/" && right === 0) throw new Error("Div0");
+          left = ch === "*" ? left * right : left / right;
+        } else break;
+      }
+      return left;
+    }
+    function parseUnary() {
+      skipWs();
+      if (clean[pos] === "+") { pos++; return parseUnary(); }
+      if (clean[pos] === "-") { pos++; return -parseUnary(); }
+      return parseNumber();
+    }
+    function parseNumber() {
+      skipWs();
+      const start = pos;
+      let dots = 0;
+      while (pos < clean.length && (/[0-9]/.test(clean[pos]) || clean[pos] === ".")) {
+        if (clean[pos] === ".") dots++;
+        pos++;
+      }
+      if (pos === start || dots > 1) throw new Error("Invalid");
+      const num = Number(clean.slice(start, pos));
+      if (!Number.isFinite(num)) throw new Error("Invalid");
+      return num;
+    }
+
+    const result = parseExpr();
+    skipWs();
+    if (pos !== clean.length || !Number.isFinite(result)) throw new Error("Invalid");
+
+    const val = Math.round(result * 100) / 100;
+    const hasOp = /[+\-*/]/.test(clean.replace(/^-/, ""));
+    const fStr = (raw.startsWith("=") || hasOp) ? "=" + clean : "";
+    return { val, fStr };
+  }
+
+  function fmtNum(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "0";
+    return Number.isInteger(n) ? String(n) : n.toFixed(2);
+  }
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  // ==========================================
+  // TABLE RENDERING & SORTING
+  // ==========================================
+  function refreshTable() {
+    const term = $("filter-inp").value.trim().toUpperCase();
+    const body = $("table-body");
+    let countedCnt = 0;
+    const htmlParts = [];
+
+    countItems.forEach((item, idx) => {
+      if (item.is_counted) countedCnt++;
+
+      const loc = String(item.loc || "").toUpperCase();
+      const code = String(item.code || "").toUpperCase();
+      const desc = String(item.desc || "").toUpperCase();
+      const moved = String(item.moved_loc || "").toUpperCase();
+
+      if (term && !loc.includes(term) && !code.includes(term) && !desc.includes(term) && !moved.includes(term)) {
+        return;
+      }
+
+      const sheetQty = Number(item.sheet_qty || 0);
+      const hasCount = item.is_counted && item.count_qty !== null && item.count_qty !== "";
+      const hasDiff = hasCount && Math.abs(Number(item.count_qty) - sheetQty) > 0.001;
+      const isMoved = Boolean(moved && moved !== loc);
+
+      let rowCls = "row" + (idx % 2 === 0 ? " even" : "");
+      if (isMoved) rowCls += " moved";
+      else if (hasDiff) rowCls += " diff";
+
+      const bayDisp = isMoved ? `${loc}➔${moved}` : loc;
+      const countDisp = hasCount ? fmtNum(item.count_qty) : "Count";
+
+      htmlParts.push(`
+        <div class="${rowCls}" data-idx="${idx}">
+          <div><button type="button" class="bay-btn${isMoved ? " is-moved" : ""}" data-act="move" data-idx="${idx}">${escapeHtml(bayDisp)}</button></div>
+          <div class="cell-code">${escapeHtml(code)}</div>
+          <div class="cell-desc">${escapeHtml(item.desc || "")}</div>
+          <div class="cell-sheet">${fmtNum(sheetQty)}</div>
+          <div class="cell-actions">
+            <button type="button" class="btn-count${hasDiff ? " has-diff" : ""}" data-act="count" data-idx="${idx}">${escapeHtml(countDisp)}</button>
+            <button type="button" class="btn-match" data-act="match" data-idx="${idx}">MATCH</button>
+          </div>
+        </div>
+      `);
+    });
+
+    if (countItems.length === 0) {
+      body.innerHTML = `<div class="empty-msg">No batch loaded.<br/><br/>Tap <b>PULL PC</b> above to download the current count batch from the Admin PC.</div>`;
+    } else if (htmlParts.length === 0) {
+      body.innerHTML = `<div class="empty-msg">No lines match "${escapeHtml($("filter-inp").value)}".</div>`;
+    } else {
+      body.innerHTML = htmlParts.join("");
+    }
+
+    $("badge-lbl").textContent = `${countedCnt} of ${countItems.length} Counted`;
+    $("btn-sort-loc").className = "btn-tool" + (currentSort === "LOCATION" ? " active-sort" : "");
+    $("btn-sort-code").className = "btn-tool" + (currentSort === "PRODUCT" ? " active-sort" : "");
+  }
+
+  function setSort(mode) {
+    currentSort = mode;
+    localStorage.setItem(LS_SORT, mode);
+    if (mode === "LOCATION") {
+      countItems.sort((a, b) => String(a.loc || "").localeCompare(String(b.loc || "")) || String(a.code || "").localeCompare(String(b.code || "")));
+    } else {
+      countItems.sort((a, b) => String(a.code || "").localeCompare(String(b.code || "")) || String(a.loc || "").localeCompare(String(b.loc || "")));
+    }
+    saveJson(LS_ITEMS, countItems);
+    refreshTable();
+  }
+
+  // Event delegation on table rows
+  $("table-body").addEventListener("click", e => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    const idx = Number(btn.dataset.idx);
+    const act = btn.dataset.act;
+    if (act === "match") quickMatch(idx);
+    else if (act === "count") openFormulaPad(idx);
+    else if (act === "move") openRelocateModalForRow(idx);
+  });
+
+  function quickMatch(idx) {
+    countItems[idx].count_qty = Number(countItems[idx].sheet_qty || 0);
+    countItems[idx].formula = "";
+    countItems[idx].is_counted = true;
+    saveJson(LS_ITEMS, countItems);
+    refreshTable();
+  }
+
+  // ==========================================
+  // FORMULA TOUCH KEYPAD MODAL
+  // ==========================================
+  function buildCalcPad() {
+    const keys = [
+      ["7", ""], ["8", ""], ["9", ""], ["/", "op"],
+      ["4", ""], ["5", ""], ["6", ""], ["*", "op"],
+      ["1", ""], ["2", ""], ["3", ""], ["-", "op"],
+      ["0", ""], [".", ""], ["⌫", "clr"], ["+", "op"],
+    ];
+    $("calc-grid").innerHTML = keys.map(([k, cls]) =>
+      `<button type="button" class="calc-key ${cls}" data-k="${k}">${k}</button>`
+    ).join("") + `<button type="button" class="calc-key clr" data-k="C" style="grid-column: span 4; padding:10px; font-size:15px;">CLEAR ALL (C)</button>`;
+
+    $("calc-grid").querySelectorAll(".calc-key").forEach(btn => {
+      btn.addEventListener("click", () => pressFormulaKey(btn.dataset.k));
+    });
+  }
+
+  function pressFormulaKey(k) {
+    let cur = $("f-input").value.trim();
+    if (k === "C") {
+      $("f-input").value = "";
+    } else if (k === "⌫") {
+      $("f-input").value = cur.slice(0, -1);
+    } else {
+      if (!cur && "+-*/".includes(k)) {
+        $("f-input").value = "=" + k;
+      } else {
+        $("f-input").value = cur + k;
+      }
+    }
+    updateFormulaPreview();
+  }
+
+  function updateFormulaPreview() {
+    const txt = $("f-input").value.trim();
+    if (!txt) { $("f-preview").textContent = ""; return; }
+    try {
+      const { val } = evaluateFormula(txt);
+      $("f-preview").textContent = `= ${val.toFixed(2)}`;
+      $("f-preview").style.color = "#00ff88";
+    } catch {
+      $("f-preview").textContent = "...";
+      $("f-preview").style.color = "#ff6b6b";
+    }
+  }
+
+  function updateInlineRelocateBtn() {
+    const btn = $("f-relocate-btn");
+    if (activeFormulaMoved) {
+      btn.textContent = `➔ ${activeFormulaMoved}`;
+      btn.classList.add("moved");
+    } else {
+      btn.textContent = "Relocate Bay";
+      btn.classList.remove("moved");
+    }
+  }
+
+  function openFormulaPad(idx) {
+    activeFormulaIdx = idx;
+    const item = countItems[idx];
+    activeFormulaMoved = String(item.moved_loc || "").trim().toUpperCase();
+
+    $("f-title").textContent = `${item.loc} — ${item.code}`;
+    $("f-sub").textContent = `${String(item.desc || "").slice(0, 34)} (Sheet: ${fmtNum(item.sheet_qty)})`;
+
+    let initTxt = "";
+    if (item.formula && String(item.formula).trim() !== "") {
+      initTxt = String(item.formula).trim();
+    } else if (item.is_counted && item.count_qty !== null && item.count_qty !== "") {
+      initTxt = fmtNum(item.count_qty);
+    }
+    $("f-input").value = initTxt;
+    updateFormulaPreview();
+    updateInlineRelocateBtn();
+    $("formula-modal").classList.add("open");
+  }
+
+  $("f-relocate-btn").addEventListener("click", () => {
+    const item = countItems[activeFormulaIdx];
+    openRelocateModal(item.loc, item.code, item.desc, activeFormulaMoved, newBay => {
+      activeFormulaMoved = newBay;
+      updateInlineRelocateBtn();
+    });
+  });
+
+  $("f-cancel").addEventListener("click", () => $("formula-modal").classList.remove("open"));
+  $("f-confirm").addEventListener("click", () => {
+    const txt = $("f-input").value.trim();
+    const idx = activeFormulaIdx;
+    if (!txt) {
+      if (activeFormulaMoved !== String(countItems[idx].moved_loc || "")) {
+        countItems[idx].moved_loc = activeFormulaMoved;
+        saveJson(LS_ITEMS, countItems);
+        refreshTable();
+      }
+      $("formula-modal").classList.remove("open");
+      return;
+    }
+    try {
+      const { val, fStr } = evaluateFormula(txt);
+      countItems[idx].count_qty = val;
+      countItems[idx].formula = fStr;
+      countItems[idx].is_counted = true;
+      countItems[idx].moved_loc = activeFormulaMoved;
+      saveJson(LS_ITEMS, countItems);
+      refreshTable();
+      $("formula-modal").classList.remove("open");
+    } catch {
+      $("f-preview").textContent = "Invalid formula syntax!";
+      $("f-preview").style.color = "#ff4d4d";
+    }
+  });
+
+  // ==========================================
+  // RELOCATE BAY MODAL
+  // ==========================================
+  function openRelocateModal(origLoc, code, desc, currMoved, onDone) {
+    $("rel-title").textContent = `Move Pallet from ${origLoc}`;
+    $("rel-sub").textContent = `${code} — ${String(desc || "").slice(0, 42)}`;
+    $("rel-input").value = String(currMoved || "").toUpperCase();
+    relocateCallback = onDone;
+    $("relocate-modal").classList.add("open");
+    setTimeout(() => $("rel-input").focus(), 80);
+  }
+
+  function openRelocateModalForRow(idx) {
+    const item = countItems[idx];
+    openRelocateModal(item.loc, item.code, item.desc, item.moved_loc, newBay => {
+      countItems[idx].moved_loc = newBay;
+      saveJson(LS_ITEMS, countItems);
+      refreshTable();
+    });
+  }
+
+  $("rel-save").addEventListener("click", () => {
+    const val = $("rel-input").value.trim().toUpperCase();
+    $("relocate-modal").classList.remove("open");
+    if (relocateCallback) relocateCallback(val);
+  });
+  $("rel-reset").addEventListener("click", () => {
+    $("relocate-modal").classList.remove("open");
+    if (relocateCallback) relocateCallback("");
+  });
+  $("rel-cancel").addEventListener("click", () => $("relocate-modal").classList.remove("open"));
+  $("rel-scan-btn").addEventListener("click", () => {
+    openQrScanner(val => { $("rel-input").value = val.toUpperCase().slice(0, 10); }, "📷 Scan New Bay QR");
+  });
+
+  // ==========================================
+  // ADD EXTRA / FOUND PALLET MODAL
+  // ==========================================
+  $("btn-add").addEventListener("click", () => {
+    $("add-bay").value = "";
+    $("add-code").value = "";
+    $("add-desc").value = "FOUND PALLET";
+    $("add-qty").value = "";
+    $("add-preview").textContent = "";
+    $("add-modal").classList.add("open");
+    setTimeout(() => $("add-bay").focus(), 80);
+  });
+  $("add-cancel").addEventListener("click", () => $("add-modal").classList.remove("open"));
+  $("add-scan-btn").addEventListener("click", () => {
+    openQrScanner(val => { $("add-bay").value = val.toUpperCase().slice(0, 10); $("add-code").focus(); }, "📷 Scan Bay QR");
+  });
+  $("add-qty").addEventListener("input", () => {
+    const txt = $("add-qty").value.trim();
+    if (!txt) { $("add-preview").textContent = ""; return; }
+    try {
+      const { val } = evaluateFormula(txt);
+      $("add-preview").textContent = `= ${val.toFixed(2)}`;
+      $("add-preview").style.color = "#00ff88";
+    } catch {
+      $("add-preview").textContent = "...";
+      $("add-preview").style.color = "#ff6b6b";
+    }
+  });
+  $("add-confirm").addEventListener("click", () => {
+    const loc = $("add-bay").value.trim().toUpperCase();
+    const code = $("add-code").value.trim().toUpperCase();
+    const desc = $("add-desc").value.trim() || "FOUND PALLET";
+    const qRaw = $("add-qty").value.trim();
+    if (!loc || !code || !qRaw) {
+      showToast("Bay, Product Code, and Quantity are required!", true);
+      return;
+    }
+    try {
+      const { val, fStr } = evaluateFormula(qRaw);
+      countItems.push({
+        id: -1, loc, code, desc,
+        sheet_qty: 0.0, count_qty: val, formula: fStr,
+        is_counted: true, moved_loc: ""
+      });
+      $("add-modal").classList.remove("open");
+      setSort(currentSort);
+      showToast(`Added ${code} in ${loc}`);
+    } catch {
+      showToast("Invalid quantity or formula!", true);
+    }
+  });
+
+  // ==========================================
+  // MANUAL PUSH / PULL (NO AUTO SYNC)
+  // ==========================================
+  async function apiPost(payload) {
+    const resp = await fetch(cfg.url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    const text = await resp.text();
+    return JSON.parse(text);
+  }
+
+  $("btn-pull").addEventListener("click", () => {
+    if (!cfg.url || !cfg.key) { openSettings(); return; }
+    if (pullBusy) return;
+
+    const countedAlready = countItems.filter(r => r.is_counted).length;
+    if (countedAlready > 0) {
+      $("pull-confirm-msg").textContent = `You currently have ${countedAlready} counted line(s) on this device. Pulling a fresh batch from the PC will replace them. Continue?`;
+      $("pull-confirm-modal").classList.add("open");
+    } else {
+      executePullFromPC();
+    }
+  });
+
+  $("pull-confirm-no").addEventListener("click", () => $("pull-confirm-modal").classList.remove("open"));
+  $("pull-confirm-yes").addEventListener("click", () => {
+    $("pull-confirm-modal").classList.remove("open");
+    executePullFromPC();
+  });
+
+  async function executePullFromPC() {
+    pullBusy = true;
+    $("btn-pull").textContent = "PULLING...";
+    try {
+      const res = await apiPost({ action: "get_batch", key: cfg.key });
+      if (res.status !== "success") throw new Error(res.message || "Cloud error");
+      const data = Array.isArray(res.data) ? res.data : [];
+
+      countItems = data.map(r => {
+        const rawCq = r[5];
+        const hasCq = rawCq !== null && rawCq !== undefined && String(rawCq).trim() !== "";
+        const isC = r[7] === 1 || r[7] === true || String(r[7]).trim() === "1" || String(r[7]).trim().toLowerCase() === "true";
+        return {
+          id: r[0],
+          loc: String(r[1] || "").trim().toUpperCase(),
+          code: String(r[2] || "").trim().toUpperCase(),
+          desc: String(r[3] || "").trim(),
+          sheet_qty: Number(r[4] || 0),
+          count_qty: hasCq ? Number(rawCq) : null,
+          formula: String(r[6] || ""),
+          is_counted: isC,
+          moved_loc: String(r[8] || "").trim().toUpperCase()
+        };
+      });
+
+      setSort(currentSort);
+      showToast(`Downloaded ${countItems.length} line(s) from PC!`);
+    } catch (err) {
+      showToast("Pull failed: " + err.message, true);
+    } finally {
+      pullBusy = false;
+      $("btn-pull").textContent = "PULL PC";
+    }
+  }
+
+  $("btn-send").addEventListener("click", async () => {
+    if (!cfg.url || !cfg.key) { openSettings(); return; }
+    if (sendBusy) return;
+
+    const countedOnly = countItems.filter(r => r.is_counted);
+    if (countedOnly.length === 0) {
+      showToast("No lines counted yet!", true);
+      return;
+    }
+
+    sendBusy = true;
+    $("btn-send").textContent = "SENDING...";
+    try {
+      const countsPayload = countItems.map(r => [
+        r.id,
+        r.loc,
+        r.code,
+        r.desc,
+        Number(r.sheet_qty || 0),
+        r.count_qty,
+        r.formula || "",
+        r.is_counted ? 1 : 0,
+        String(r.moved_loc || "").trim().toUpperCase()
+      ]);
+
+      const res = await apiPost({
+        action: "submit_count",
+        key: cfg.key,
+        counts: countsPayload
+      });
+      if (res.status !== "success") throw new Error(res.message || "Upload failed");
+      showToast(`Uploaded ${countedOnly.length} counted line(s) to PC!`);
+    } catch (err) {
+      showToast("Send failed: " + err.message, true);
+    } finally {
+      sendBusy = false;
+      $("btn-send").textContent = "📤 SEND TO PC";
+    }
+  });
+
+  // ==========================================
+  // QR SCANNER & SETTINGS
+  // ==========================================
+  async function openQrScanner(onResult, titleText) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast("Camera not available in this browser", true);
+      return;
+    }
+    $("qr-title").textContent = titleText || "📷 Scan QR Code";
+    $("qr-modal").classList.add("open");
+
+    try {
+      qrStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+      const video = $("qr-video");
+      video.srcObject = qrStream;
+      await video.play();
+
+      const detector = ("BarcodeDetector" in window) ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+      const canvas = $("qr-canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+      const scanFrame = async () => {
+        if (!qrStream) return;
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          let rawVal = null;
+          if (detector) {
+            try {
+              const codes = await detector.detect(video);
+              if (codes.length > 0) rawVal = codes[0].rawValue;
+            } catch {}
+          }
+          if (!rawVal && window.jsQR) {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const decoded = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "dontInvert" });
+            if (decoded && decoded.data) rawVal = decoded.data;
+          }
+          if (rawVal) {
+            stopQrScanner();
+            onResult(rawVal.trim());
+            return;
+          }
+        }
+        qrAnimId = requestAnimationFrame(scanFrame);
+      };
+      qrAnimId = requestAnimationFrame(scanFrame);
+    } catch {
+      stopQrScanner();
+      showToast("Camera permission denied or unavailable", true);
+    }
+  }
+
+  function stopQrScanner() {
+    if (qrAnimId) cancelAnimationFrame(qrAnimId);
+    qrAnimId = null;
+    if (qrStream) {
+      qrStream.getTracks().forEach(t => t.stop());
+      qrStream = null;
+    }
+    $("qr-modal").classList.remove("open");
+  }
+  $("qr-close").addEventListener("click", stopQrScanner);
+
+  function openSettings() {
+    $("cfg-url").value = cfg.url || "";
+    $("cfg-key").value = cfg.key || "";
+    $("cfg-modal").classList.add("open");
+  }
+  $("btn-cfg").addEventListener("click", openSettings);
+  $("cfg-close").addEventListener("click", () => $("cfg-modal").classList.remove("open"));
+  $("cfg-save").addEventListener("click", () => {
+    cfg = { url: $("cfg-url").value.trim(), key: $("cfg-key").value.trim() };
+    saveJson(LS_CFG, cfg);
+    $("cfg-modal").classList.remove("open");
+    showToast("Settings Saved!");
+  });
+  $("cfg-scan").addEventListener("click", () => {
+    $("cfg-modal").classList.remove("open");
+    openQrScanner(val => {
+      if (parseSetupHash(val.includes("#") ? val.split("#")[1] : val)) {
+        showToast("Stock Count Configured!");
+      } else {
+        showToast("Not a valid Setup QR code", true);
+      }
+    }, "📷 Scan Stock Count Setup QR");
+  });
+  $("cfg-clear-batch").addEventListener("click", () => {
+    countItems = [];
+    saveJson(LS_ITEMS, []);
+    $("cfg-modal").classList.remove("open");
+    refreshTable();
+    showToast("Local batch cleared");
+  });
+
+  $("btn-sort-loc").addEventListener("click", () => setSort("LOCATION"));
+  $("btn-sort-code").addEventListener("click", () => setSort("PRODUCT"));
+  $("filter-inp").addEventListener("input", refreshTable);
+
+  buildCalcPad();
+  if (parseSetupHash(window.location.hash)) {
+    showToast("Stock Count Configured!");
+  }
+  refreshTable();
+  if (!cfg.url || !cfg.key) {
+    setTimeout(openSettings, 200);
+  }
+})();
+</script>
+</body>
+</html>
